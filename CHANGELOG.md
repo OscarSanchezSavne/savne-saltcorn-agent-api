@@ -2,6 +2,34 @@
 
 All notable changes to `savne-saltcorn-agent-api` are documented here.
 
+## 3.0.2 - 2026-12-17
+
+- Removed the separate profile settings and permission grants. Structured row
+  queries use Saltcorn's own role and row-ownership permissions.
+- Kept administrative and write operations restricted to administrators.
+
+## 3.0.1 - 2026-12-17
+
+- Added a CSRF-protected administrator page for table-read profiles by
+  Saltcorn role, accessible from the plugin diagnostics link.
+- Enforced role and table grants, as well as native Saltcorn table permissions,
+  for non-admin discovery and structured row queries. All creation and update
+  routes remain administrator-only.
+
+## 3.0.0 - 2026-12-17
+
+- Added authenticated manifest discovery, including the actual admin-only
+  authorization model and available commands and capabilities.
+- Added bounded structured queries for registered application table rows.
+- Added module planning, inspection and sequential application for explicitly
+  supplied resources; application defaults to preview, is not atomic, and module
+  membership is not persisted.
+- Added explicit, dry-run-first updates for selected view and page properties.
+- Added unit tests for the new functions, authentication boundaries and OpenAPI
+  route parity. Prepared a policy evaluator; granular permissions are not yet
+  enforced by the API and non-admin access remains disabled.
+- Corrected security documentation for authenticated discovery endpoints.
+
 ## 0.2.56 - 2026-07-17
 
 - Allowed logged-in Saltcorn admin sessions to open Swagger UI and OpenAPI JSON in the browser.

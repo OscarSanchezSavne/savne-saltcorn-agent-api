@@ -1,0 +1,1559 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Savne Saltcorn Agent API",
+    "version": "3.0.2",
+    "description": "Authenticated administrative API for operating Saltcorn safely from agents, scripts, and automation tools. All endpoints are served under /savne-saltcorn-agent-api."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "Current Saltcorn instance"
+    }
+  ],
+  "security": [
+    {
+      "SaltcornUserApiToken": []
+    }
+  ],
+  "tags": [
+    { "name": "Discovery" },
+    { "name": "Settings" },
+    { "name": "Schema" },
+    { "name": "Data" },
+    { "name": "Views" },
+    { "name": "Pages" },
+    { "name": "Menus" },
+    { "name": "Automation" },
+    { "name": "Maintenance" }
+  ],
+  "paths": {
+    "/savne-saltcorn-agent-api/manifest": {
+      "get": {
+        "tags": ["Discovery"], "summary": "Discover commands, capabilities and the current authorization model",
+        "operationId": "getManifest",
+        "description": "Requires an authenticated Saltcorn user token. Non-administrators see only discovery and query commands, and table access follows Saltcorn's own permissions.",
+        "responses": {
+          "200": { "description": "Authenticated manifest", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ManifestResponse" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/rows/query": {
+      "post": {
+        "tags": ["Data"], "summary": "Query rows using structured filters", "operationId": "queryRows",
+        "description": "Read registered local application tables with bounded results. Non-administrator access follows Saltcorn role and ownership permissions. SQL, external providers, internal tables and some common credential names are blocked. Name-based exclusions do not identify all sensitive data.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QueryRowsRequest" } } } },
+        "responses": {
+          "200": { "description": "Page of rows", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/QueryRowsResponse" } } } },
+          "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/modules/apply": {
+      "post": {
+        "tags": ["Schema"], "summary": "Preview or apply a module plan", "operationId": "applyModule",
+        "description": "The server regenerates the plan from the specification. Preview first and pass its plan_hash as expected_plan_hash when setting dry_run false. The hash checks generated steps and conflicts, not previous resource content; concurrent changes can still be overwritten. Execution is sequential, not atomic, and does not roll back completed changes. Resource membership is not persisted.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "allOf": [{ "$ref": "#/components/schemas/ModulePlanRequest" }, { "type": "object", "properties": { "dry_run": { "type": "boolean", "default": true }, "expected_plan_hash": { "type": "string", "description": "Required to apply; copy plan_hash from the reviewed preview.", "pattern": "^[0-9a-f]{64}$" } } }] } } } },
+        "responses": { "200": { "description": "Preview, execution result, conflicts, or partial failure", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModuleApplyResponse" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/savne-saltcorn-agent-api/modules/plan": {
+      "post": {
+        "tags": ["Schema"], "summary": "Preview a module specification", "operationId": "planModule",
+        "description": "Compares the requested tables, fields, views and pages with the instance inventory. Returns draft steps and conflicts without executing or storing the module.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModulePlanRequest" } } } },
+        "responses": { "200": { "description": "Preview, conflicts and warnings", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModulePlanResponse" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/savne-saltcorn-agent-api/modules/inspect": {
+      "post": {
+        "tags": ["Discovery"], "summary": "Inspect an explicit group of resources", "operationId": "inspectModule",
+        "description": "Resource membership is supplied by the caller; it is not stored or verified as a Saltcorn module.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModuleInspectRequest" } } } },
+        "responses": { "200": { "description": "Resource summaries", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/ModuleInspectResponse" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/update": {
+      "post": {
+        "tags": ["Views"], "summary": "Preview or update selected view properties", "operationId": "updateView",
+        "description": "Only configuration, attributes and min_role are supported. Object values replace the corresponding complete object. Defaults to dry_run.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateViewRequest" } } } },
+        "responses": { "200": { "description": "Requested changes and previous values", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateResourceResponse" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/savne-saltcorn-agent-api/pages/update": {
+      "post": {
+        "tags": ["Pages"], "summary": "Preview or update selected page properties", "operationId": "updatePage",
+        "description": "Only title, description, layout, fixed_states, attributes and min_role are supported. Object values replace the corresponding complete object. Defaults to dry_run.",
+        "requestBody": { "required": true, "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdatePageRequest" } } } },
+        "responses": { "200": { "description": "Requested changes and previous values", "content": { "application/json": { "schema": { "$ref": "#/components/schemas/UpdateResourceResponse" } } } }, "401": { "$ref": "#/components/responses/Unauthorized" }, "403": { "$ref": "#/components/responses/Forbidden" } }
+      }
+    },
+    "/savne-saltcorn-agent-api/openapi.json": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "Return this OpenAPI document",
+        "operationId": "getOpenApiDocument",
+        "responses": {
+          "200": {
+            "description": "OpenAPI document",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/docs": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "Show browser-friendly OpenAPI documentation",
+        "description": "Serves an authenticated HTML page that loads Swagger UI and this plugin's OpenAPI JSON. Access requires a Saltcorn admin API token.",
+        "operationId": "getOpenApiDocs",
+        "responses": {
+          "200": {
+            "description": "OpenAPI documentation page",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/health": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "Check whether the plugin is loaded",
+        "operationId": "health",
+        "responses": {
+          "200": {
+            "description": "Plugin health",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/HealthResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/commands": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "List supported commands",
+        "operationId": "commands",
+        "responses": {
+          "200": {
+            "description": "Supported commands",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/CommandsResponse" }
+              }
+            }
+          },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/state": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "Inspect visible Saltcorn state",
+        "operationId": "state",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/validate": {
+      "post": {
+        "tags": ["Discovery"],
+        "summary": "Validate the access layer",
+        "operationId": "validate",
+        "requestBody": { "$ref": "#/components/requestBodies/AnyJson" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/viewtemplates": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "List available Saltcorn viewtemplates",
+        "operationId": "viewtemplates",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/fields/capabilities": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "List field types, fieldviews, and supported presets",
+        "operationId": "fieldCapabilities",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/capabilities": {
+      "get": {
+        "tags": ["Discovery"],
+        "summary": "List installed plugins and feature recipe availability",
+        "operationId": "capabilities",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/actions": {
+      "get": {
+        "tags": ["Automation"],
+        "summary": "List Saltcorn actions, trigger events, and existing triggers",
+        "description": "Use this endpoint before creating triggers or webhooks. Action names and event names can vary by Saltcorn version and installed plugins.",
+        "operationId": "listActionsAndTriggers",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/capabilities/require": {
+      "post": {
+        "tags": ["Discovery"],
+        "summary": "Require one or more optional feature recipes",
+        "operationId": "requireCapabilities",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/RequireCapabilitiesRequest" },
+              "examples": {
+                "advancedViews": {
+                  "value": {
+                    "features": ["tabulator", "kanban", "calendar", "chart", "attachments", "many_to_many"]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/refresh": {
+      "post": {
+        "tags": ["Maintenance"],
+        "summary": "Refresh Saltcorn caches and notify workers",
+        "operationId": "refreshCaches",
+        "requestBody": { "$ref": "#/components/requestBodies/AnyJson" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/settings/locale": {
+      "get": {
+        "tags": ["Settings"],
+        "summary": "Get Saltcorn locale settings",
+        "operationId": "getLocaleSettings",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      },
+      "post": {
+        "tags": ["Settings"],
+        "summary": "Set Saltcorn default locale",
+        "operationId": "setLocaleSettings",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/LocaleRequest" },
+              "examples": {
+                "setSpanish": {
+                  "value": { "locale": "es", "dry_run": true }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/objects/delete": {
+      "post": {
+        "tags": ["Maintenance"],
+        "summary": "Delete explicitly named objects only",
+        "description": "Deletes only explicit page, view, and table names. Wildcards, broad cleanup, and the users table are rejected.",
+        "operationId": "deleteObjects",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/DeleteObjectsRequest" },
+              "examples": {
+                "dryRun": {
+                  "value": {
+                    "pages": ["productos"],
+                    "views": ["Grid operativo de productos"],
+                    "tables": ["productos"],
+                    "dry_run": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/tables": {
+      "post": {
+        "tags": ["Schema"],
+        "summary": "Create a table and optional fields",
+        "operationId": "createTable",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTableRequest" },
+              "examples": {
+                "productos": {
+                  "value": {
+                    "name": "productos",
+                    "label": "Productos",
+                    "fields": [
+                      { "name": "codigo", "label": "Codigo", "type": "String", "required": true, "unique": true },
+                      { "name": "nombre", "label": "Nombre", "type": "String", "required": true },
+                      { "name": "activo", "label": "Activo", "type": "Bool" }
+                    ],
+                    "dry_run": true
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/fields": {
+      "post": {
+        "tags": ["Schema"],
+        "summary": "Add a field to an existing table",
+        "operationId": "addField",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AddFieldRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/relations/key": {
+      "post": {
+        "tags": ["Schema"],
+        "summary": "Create a many-to-one Key relation",
+        "operationId": "createKeyRelation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateKeyRelationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/relations/many-to-many": {
+      "post": {
+        "tags": ["Schema"],
+        "summary": "Create or wire a many-to-many relation",
+        "operationId": "createManyToManyRelation",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateManyToManyRelationRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/rows": {
+      "post": {
+        "tags": ["Data"],
+        "summary": "Insert rows into a table",
+        "operationId": "createRows",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateRowsRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/basic": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create native basic List, Show, and Edit views",
+        "operationId": "createBasicViews",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateBasicViewsRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/form-layout": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create an advanced native Edit form layout",
+        "operationId": "createFormLayoutView",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateFormLayoutViewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/tabulator": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create a Tabulator grid view",
+        "operationId": "createTabulatorView",
+        "requestBody": { "$ref": "#/components/requestBodies/ViewRecipe" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/calendar": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create a FullCalendar view",
+        "operationId": "createCalendarView",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCalendarViewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/chart": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create a chart view",
+        "operationId": "createChartView",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateChartViewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/attachments": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create a Multi File Upload attachment view",
+        "operationId": "createAttachmentView",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateAttachmentViewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/kanban": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create a Kanban board view",
+        "operationId": "createKanbanView",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateKanbanViewRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views/inspect": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Inspect saved view configuration",
+        "operationId": "inspectViews",
+        "requestBody": { "$ref": "#/components/requestBodies/InspectNames" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/views": {
+      "post": {
+        "tags": ["Views"],
+        "summary": "Create a generic view from an explicit viewtemplate/configuration",
+        "operationId": "createView",
+        "requestBody": { "$ref": "#/components/requestBodies/ViewRecipe" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/pages/crud": {
+      "post": {
+        "tags": ["Pages"],
+        "summary": "Create a CRUD page around a list/grid and edit view",
+        "operationId": "createCrudPage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateCrudPageRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/pages/record-with-relations": {
+      "post": {
+        "tags": ["Pages"],
+        "summary": "Create a master-detail page with related sections",
+        "operationId": "createRecordWithRelationsPage",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateRecordWithRelationsPageRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/pages/inspect": {
+      "post": {
+        "tags": ["Pages"],
+        "summary": "Inspect saved page configuration",
+        "operationId": "inspectPages",
+        "requestBody": { "$ref": "#/components/requestBodies/InspectNames" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/pages": {
+      "post": {
+        "tags": ["Pages"],
+        "summary": "Create a generic Saltcorn page",
+        "operationId": "createPage",
+        "requestBody": { "$ref": "#/components/requestBodies/PageRecipe" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/pages/public": {
+      "post": {
+        "tags": ["Pages"],
+        "summary": "Create a public Saltcorn page",
+        "description": "Creates a page with public access by resolving the public/anonymous Saltcorn role. Defaults to dry_run unless dry_run is false.",
+        "operationId": "createPublicPage",
+        "requestBody": { "$ref": "#/components/requestBodies/PageRecipe" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/menus/inspect": {
+      "get": {
+        "tags": ["Menus"],
+        "summary": "Inspect Saltcorn menus",
+        "operationId": "inspectMenu",
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/menus/upsert": {
+      "post": {
+        "tags": ["Menus"],
+        "summary": "Replace or restructure menus after validation",
+        "operationId": "upsertMenu",
+        "requestBody": { "$ref": "#/components/requestBodies/MenuRecipe" },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/menus/add-page": {
+      "post": {
+        "tags": ["Menus"],
+        "summary": "Add or move a page menu item",
+        "operationId": "addPageToMenu",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/AddPageToMenuRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/triggers": {
+      "post": {
+        "tags": ["Automation"],
+        "summary": "Create a Saltcorn trigger/action binding",
+        "description": "Creates a trigger after validating the requested Saltcorn event and action names. Defaults to dry_run unless dry_run is false.",
+        "operationId": "createTrigger",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateTriggerRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    },
+    "/savne-saltcorn-agent-api/triggers/webhook": {
+      "post": {
+        "tags": ["Automation"],
+        "summary": "Create a webhook trigger",
+        "description": "Creates a trigger using an installed webhook action. Call GET /savne-saltcorn-agent-api/actions first if the available action name is unknown.",
+        "operationId": "createWebhookTrigger",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": { "$ref": "#/components/schemas/CreateWebhookTriggerRequest" }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/GenericOk" },
+          "401": { "$ref": "#/components/responses/Unauthorized" },
+          "403": { "$ref": "#/components/responses/Forbidden" }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "SaltcornUserApiToken": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "Saltcorn user API token",
+        "description": "Native Saltcorn user API token. Administrative and write operations require an administrator; non-admin users may access discovery and query data permitted by Saltcorn."
+      }
+    },
+    "responses": {
+      "GenericOk": {
+        "description": "Operation result",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/GenericResponse" }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "Missing or invalid Saltcorn user API token",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "User is disabled or is not authorized for this operation or resource",
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ErrorResponse" }
+          }
+        }
+      }
+    },
+    "requestBodies": {
+      "AnyJson": {
+        "required": false,
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        }
+      },
+      "InspectNames": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/InspectNamesRequest" }
+          }
+        }
+      },
+      "ViewRecipe": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/ViewRecipeRequest" }
+          }
+        }
+      },
+      "PageRecipe": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/PageRecipeRequest" }
+          }
+        }
+      },
+      "MenuRecipe": {
+        "required": true,
+        "content": {
+          "application/json": {
+            "schema": { "$ref": "#/components/schemas/MenuRecipeRequest" }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "ManifestResponse": {
+        "type": "object", "required": ["ok", "manifest_version", "plugin", "authentication", "openapi", "commands"],
+        "properties": {
+          "ok": { "const": true }, "manifest_version": { "type": "string" }, "plugin": { "type": "object", "properties": { "name": { "type": "string" }, "version": { "type": "string" } } },
+          "authentication": { "type": "object", "properties": { "scheme": { "const": "bearer" }, "credential": { "type": "string" }, "access": { "enum": ["administrator_or_saltcorn_table_read", "saltcorn_table_read"] }, "granular_permissions": { "const": false }, "access_scope": { "type": "string" } } },
+          "openapi": { "type": "string" }, "commands": { "type": "array", "items": { "type": "object", "properties": { "name": { "type": "string" }, "method": { "type": "string" }, "url": { "type": "string" }, "description": { "type": "string" }, "destructive": { "type": "boolean" }, "permitted": { "type": "boolean" } } } }, "capabilities": { "type": ["object", "null"] }, "guidance": { "type": "object" }
+        }
+      },
+      "QueryRowsRequest": {
+        "type": "object", "required": ["table"], "additionalProperties": false,
+        "properties": {
+          "table": { "type": "string" }, "fields": { "type": "array", "minItems": 1, "maxItems": 100, "uniqueItems": true, "items": { "type": "string" } },
+          "filters": { "type": "array", "maxItems": 20, "items": { "type": "object", "required": ["field", "value"], "additionalProperties": false, "properties": { "field": { "type": "string" }, "op": { "enum": ["eq", "gt", "gte", "lt", "lte", "in", "contains"], "default": "eq" }, "value": { "description": "A scalar, or an array of scalars for in." } } } },
+          "limit": { "type": "integer", "minimum": 1, "maximum": 100, "default": 50 }, "offset": { "type": "integer", "minimum": 0, "maximum": 100000, "default": 0 }, "order_by": { "type": "string" }, "order_desc": { "type": "boolean", "default": false }
+        }
+      },
+      "QueryRowsResponse": {
+        "type": "object", "required": ["ok", "table", "fields", "rows", "limit", "offset", "has_more", "next_offset"],
+        "properties": { "ok": { "const": true }, "table": { "type": "string" }, "fields": { "type": "array", "items": { "type": "string" } }, "rows": { "type": "array", "items": { "type": "object" } }, "limit": { "type": "integer" }, "offset": { "type": "integer" }, "has_more": { "type": "boolean" }, "next_offset": { "type": ["integer", "null"] } }
+      },
+      "ModulePlanRequest": {
+        "type": "object", "required": ["name"], "properties": {
+          "name": { "type": "string" },
+          "tables": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "description": { "type": "string" }, "fields": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["name", "type"], "properties": { "name": { "type": "string" }, "type": { "type": "string" }, "references": { "type": "string" } }, "additionalProperties": true } } } } },
+          "views": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "table": { "type": "string" }, "viewtemplate": { "type": "string" }, "action": { "enum": ["create", "update"] }, "configuration": { "type": "object" } } } },
+          "pages": { "type": "array", "maxItems": 100, "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "action": { "enum": ["create", "update"], "default": "create" }, "title": { "type": "string" }, "views": { "type": "array", "items": { "type": "string" } }, "changes": { "type": "object", "minProperties": 1, "description": "Required for an update; same supported properties as UpdatePageRequest.changes.", "additionalProperties": false, "properties": { "title": { "type": "string" }, "description": { "type": "string" }, "layout": { "type": "object" }, "fixed_states": { "type": "object" }, "attributes": { "type": "object" }, "min_role": { "type": "integer", "minimum": 1 } } } } } }
+        }
+      },
+      "ModulePlanResponse": { "type": "object", "required": ["ok", "module", "dry_run", "executable", "steps", "conflicts", "warnings"], "properties": { "ok": { "const": true }, "module": { "type": "string" }, "dry_run": { "const": true }, "executable": { "const": false }, "steps": { "type": "array", "items": { "type": "object" } }, "conflicts": { "type": "array", "items": { "type": "object" } }, "warnings": { "type": "array", "items": { "type": "string" } } } },
+      "ModuleApplyResponse": { "type": "object", "required": ["ok", "module", "dry_run", "plan_hash", "execution_requested", "warnings"], "properties": { "ok": { "type": "boolean" }, "module": { "type": "string" }, "dry_run": { "type": "boolean" }, "plan_hash": { "type": "string" }, "execution_requested": { "type": "boolean" }, "steps": { "type": "array", "items": { "type": "object" } }, "conflicts": { "type": "array", "items": { "type": "object" } }, "completed_steps": { "type": "array", "items": { "type": "object" } }, "failed_step": { "type": "object" }, "error": { "type": "string" }, "warnings": { "type": "array", "items": { "type": "string" } } } },
+      "ModuleInspectRequest": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" }, "tables": { "type": "array", "items": { "type": "string" } }, "views": { "type": "array", "items": { "type": "string" } }, "pages": { "type": "array", "items": { "type": "string" } } } },
+      "ModuleInspectResponse": { "type": "object", "required": ["ok", "module", "resources", "warnings"], "properties": { "ok": { "const": true }, "module": { "type": "string" }, "resources": { "type": "object" }, "warnings": { "type": "array", "items": { "type": "string" } } } },
+      "UpdateViewRequest": { "type": "object", "required": ["name", "changes"], "properties": { "name": { "type": "string" }, "dry_run": { "type": "boolean", "default": true }, "changes": { "type": "object", "minProperties": 1, "additionalProperties": false, "properties": { "configuration": { "type": "object" }, "attributes": { "type": "object" }, "min_role": { "type": "integer", "minimum": 1 } } } } },
+      "UpdatePageRequest": { "type": "object", "required": ["name", "changes"], "properties": { "name": { "type": "string" }, "dry_run": { "type": "boolean", "default": true }, "changes": { "type": "object", "minProperties": 1, "additionalProperties": false, "properties": { "title": { "type": "string" }, "description": { "type": "string" }, "layout": { "type": "object" }, "fixed_states": { "type": "object" }, "attributes": { "type": "object" }, "min_role": { "type": "integer", "minimum": 1 } } } } },
+      "UpdateResourceResponse": { "type": "object", "required": ["ok", "dry_run", "resource", "name", "before", "changes", "warnings"], "properties": { "ok": { "const": true }, "dry_run": { "type": "boolean" }, "resource": { "enum": ["page", "view"] }, "name": { "type": "string" }, "before": { "type": "object" }, "changes": { "type": "object" }, "warnings": { "type": "array", "items": { "type": "string" } } } },
+      "GenericResponse": {
+        "type": "object",
+        "properties": {
+          "ok": { "type": "boolean" },
+          "dry_run": { "type": "boolean" },
+          "plan": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "ErrorResponse": {
+        "type": "object",
+        "required": ["ok", "error"],
+        "properties": {
+          "ok": { "type": "boolean", "const": false },
+          "error": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "HealthResponse": {
+        "type": "object",
+        "required": ["ok", "plugin", "version"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "plugin": { "type": "string" },
+          "version": { "type": "string" }
+        },
+        "additionalProperties": false
+      },
+      "CommandsResponse": {
+        "type": "object",
+        "required": ["ok", "plugin", "commands"],
+        "properties": {
+          "ok": { "type": "boolean" },
+          "plugin": { "type": "string" },
+          "commands": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/Command" }
+          }
+        },
+        "additionalProperties": true
+      },
+      "Command": {
+        "type": "object",
+        "required": ["name", "method", "url", "description", "destructive"],
+        "properties": {
+          "name": { "type": "string" },
+          "method": { "type": "string", "enum": ["GET", "POST"] },
+          "url": { "type": "string" },
+          "description": { "type": "string" },
+          "destructive": { "type": "boolean" }
+        },
+        "additionalProperties": true
+      },
+      "DryRun": {
+        "type": "object",
+        "properties": {
+          "dry_run": {
+            "type": "boolean",
+            "default": true,
+            "description": "Write endpoints default to dry-run unless dry_run is explicitly false."
+          },
+          "replace_existing": {
+            "type": "boolean",
+            "description": "Update an existing object when the endpoint supports replacement."
+          },
+          "replace": {
+            "type": "boolean",
+            "description": "Alias for replace_existing on supported endpoints."
+          }
+        }
+      },
+      "FieldDefinition": {
+        "type": "object",
+        "required": ["name", "type"],
+        "properties": {
+          "name": { "type": "string" },
+          "label": { "type": "string" },
+          "type": { "type": "string" },
+          "required": { "type": "boolean" },
+          "unique": { "type": "boolean" },
+          "primary_key": { "type": "boolean" },
+          "attributes": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "reftable_name": { "type": "string" },
+          "summary_field": { "type": "string" },
+          "fieldview": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "CreateTableRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "label": { "type": "string" },
+              "fields": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/FieldDefinition" }
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "AddFieldRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["table", "name", "type"],
+            "properties": {
+              "table": { "type": "string" },
+              "table_name": { "type": "string" },
+              "name": { "type": "string" },
+              "label": { "type": "string" },
+              "type": { "type": "string" },
+              "required": { "type": "boolean" },
+              "unique": { "type": "boolean" },
+              "reftable_name": { "type": "string" },
+              "summary_field": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateKeyRelationRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["table", "field", "reftable"],
+            "properties": {
+              "table": { "type": "string" },
+              "field": { "type": "string" },
+              "reftable": { "type": "string" },
+              "reftable_name": { "type": "string" },
+              "label": { "type": "string" },
+              "summary_field": { "type": "string" },
+              "fieldview": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateManyToManyRelationRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["left_table", "right_table", "join_table"],
+            "properties": {
+              "left_table": { "type": "string" },
+              "right_table": { "type": "string" },
+              "join_table": { "type": "string" },
+              "left_key": { "type": "string" },
+              "right_key": { "type": "string" },
+              "left_label_field": { "type": "string" },
+              "right_label_field": { "type": "string" },
+              "create_checkbox_view": { "type": "boolean" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateRowsRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["table", "rows"],
+            "properties": {
+              "table": { "type": "string" },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "RequireCapabilitiesRequest": {
+        "type": "object",
+        "required": ["features"],
+        "properties": {
+          "features": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": ["tabulator", "kanban", "calendar", "chart", "charts", "attachments", "many_to_many", "selectize", "flatpickr", "json", "html", "markdown", "money", "qrcode"]
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "LocaleRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "properties": {
+              "locale": { "type": "string" },
+              "default_locale": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "DeleteObjectsRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "properties": {
+              "pages": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "views": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "tables": {
+                "type": "array",
+                "items": { "type": "string" }
+              }
+            },
+            "additionalProperties": false
+          }
+        ]
+      },
+      "CreateBasicViewsRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["table"],
+            "properties": {
+              "table": { "type": "string" },
+              "viewtemplates": {
+                "type": "array",
+                "items": { "type": "string" },
+                "default": ["List", "Show", "Edit"]
+              },
+              "names": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              },
+              "labels": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              },
+              "actions": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateFormLayoutViewRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["table", "name"],
+            "properties": {
+              "table": { "type": "string" },
+              "name": { "type": "string" },
+              "popup_title": { "type": "string" },
+              "popup_width": { "type": ["number", "string"] },
+              "popup_width_units": { "type": "string" },
+              "save_label": { "type": "string" },
+              "style": {
+                "type": "string",
+                "enum": ["plain", "cards", "card"]
+              },
+              "tabs": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/FormTab" }
+              },
+              "sections": {
+                "type": "array",
+                "items": { "$ref": "#/components/schemas/FormSection" }
+              },
+              "labels": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              },
+              "fieldviews": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "FormTab": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string" },
+          "sections": {
+            "type": "array",
+            "items": { "$ref": "#/components/schemas/FormSection" }
+          }
+        },
+        "additionalProperties": true
+      },
+      "FormSection": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string" },
+          "description": { "type": "string" },
+          "column_count": { "type": "integer", "minimum": 1, "maximum": 4 },
+          "fields": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "array",
+              "items": { "type": "string" }
+            }
+          }
+        },
+        "additionalProperties": true
+      },
+      "ViewRecipeRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["table", "name"],
+            "properties": {
+              "table": { "type": "string" },
+              "name": { "type": "string" },
+              "viewtemplate": { "type": "string" },
+              "configuration": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "columns": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "labels": {
+                "type": "object",
+                "additionalProperties": { "type": "string" }
+              },
+              "show_view": { "type": "string" },
+              "edit_view": { "type": "string" },
+              "download": { "type": "boolean" },
+              "page_size": { "type": "integer" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateCalendarViewRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ViewRecipeRequest" },
+          {
+            "type": "object",
+            "properties": {
+              "title_field": { "type": "string" },
+              "start_field": { "type": "string" },
+              "end_field": { "type": "string" },
+              "all_day_field": { "type": "string" },
+              "color_field": { "type": "string" },
+              "create_label": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "CreateChartViewRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ViewRecipeRequest" },
+          {
+            "type": "object",
+            "properties": {
+              "chart_type": { "type": "string", "enum": ["bar", "pie", "donut", "line", "scatter"] },
+              "plot_type": { "type": "string" },
+              "factor_field": { "type": "string" },
+              "category_field": { "type": "string" },
+              "outcomes": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "title": { "type": "string" },
+              "show_legend": { "type": "boolean" }
+            }
+          }
+        ]
+      },
+      "CreateAttachmentViewRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ViewRecipeRequest" },
+          {
+            "type": "object",
+            "required": ["table", "child_table"],
+            "properties": {
+              "child_table": { "type": "string" },
+              "attachment_table": { "type": "string" },
+              "relation_field": { "type": "string" },
+              "file_field": { "type": "string" }
+            }
+          }
+        ]
+      },
+      "CreateKanbanViewRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/ViewRecipeRequest" },
+          {
+            "type": "object",
+            "required": ["table", "name", "column_field", "show_view"],
+            "properties": {
+              "column_field": { "type": "string" },
+              "status_field": { "type": "string" },
+              "show_view": { "type": "string" },
+              "card_view": { "type": "string" },
+              "edit_view": { "type": "string" },
+              "position_field": { "type": "string" },
+              "create_enabled": { "type": "boolean" }
+            }
+          }
+        ]
+      },
+      "CreateCrudPageRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["name", "table"],
+            "properties": {
+              "name": { "type": "string" },
+              "title": { "type": "string" },
+              "table": { "type": "string" },
+              "list_view": { "type": "string" },
+              "edit_view": { "type": "string" },
+              "create_label": { "type": "string" },
+              "create_button_class": { "type": "string" },
+              "min_role": { "type": ["integer", "string"] }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateRecordWithRelationsPageRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "record_view": { "type": "string" },
+              "record_state": { "type": "string", "enum": ["fixed", "shared"] },
+              "record_id": {},
+              "style": { "type": "string" },
+              "sections": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": { "type": "string" },
+                    "view": { "type": "string" }
+                  },
+                  "additionalProperties": true
+                }
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "PageRecipeRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["name"],
+            "properties": {
+              "name": { "type": "string" },
+              "title": { "type": "string" },
+              "description": { "type": "string" },
+              "layout": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "views": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "min_role": { "type": ["integer", "string"] }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "InspectNamesRequest": {
+        "type": "object",
+        "properties": {
+          "names": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "name": { "type": "string" }
+        },
+        "additionalProperties": true
+      },
+      "MenuRecipeRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": true
+                }
+              },
+              "allow_empty": { "type": "boolean" },
+              "confirm": { "type": "string" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "AddPageToMenuRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["label", "page"],
+            "properties": {
+              "group": { "type": "string" },
+              "label": { "type": "string" },
+              "page": { "type": "string" },
+              "icon": { "type": "string" },
+              "min_role": { "type": ["integer", "string"] },
+              "order": { "type": "integer" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateTriggerRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["name", "event", "action"],
+            "properties": {
+              "name": { "type": "string" },
+              "event": {
+                "type": "string",
+                "description": "Saltcorn trigger event, for example Insert, Update, Delete, Validate, or API call. Call GET /savne-saltcorn-agent-api/actions first."
+              },
+              "when_trigger": { "type": "string" },
+              "action": {
+                "type": "string",
+                "description": "Installed Saltcorn action name. Call GET /savne-saltcorn-agent-api/actions first."
+              },
+              "table": {
+                "type": "string",
+                "description": "Required for table events such as Insert, Update, Delete, and Validate."
+              },
+              "description": { "type": "string" },
+              "channel": { "type": "string" },
+              "min_role": { "type": ["integer", "string"] },
+              "configuration": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "allow_unknown_action": { "type": "boolean" },
+              "allow_unknown_event": { "type": "boolean" }
+            },
+            "additionalProperties": true
+          }
+        ]
+      },
+      "CreateWebhookTriggerRequest": {
+        "allOf": [
+          { "$ref": "#/components/schemas/DryRun" },
+          {
+            "type": "object",
+            "required": ["name", "event"],
+            "properties": {
+              "name": { "type": "string" },
+              "event": {
+                "type": "string",
+                "description": "Saltcorn trigger event, for example Insert, Update, Delete, Validate, or API call. Call GET /savne-saltcorn-agent-api/actions first."
+              },
+              "when_trigger": { "type": "string" },
+              "action": {
+                "type": "string",
+                "description": "Optional installed webhook action name. If omitted, the endpoint tries to infer an action containing webhook."
+              },
+              "table": {
+                "type": "string",
+                "description": "Required for table events such as Insert, Update, Delete, and Validate."
+              },
+              "url": { "type": "string", "format": "uri" },
+              "webhook_url": { "type": "string", "format": "uri" },
+              "method": { "type": "string", "default": "POST" },
+              "headers": {
+                "type": "object",
+                "additionalProperties": true
+              },
+              "body": {},
+              "payload": {},
+              "body_template": {},
+              "payload_template": {},
+              "configuration": {
+                "type": "object",
+                "additionalProperties": true
+              }
+            },
+            "additionalProperties": true
+          }
+        ]
+      }
+    }
+  }
+}

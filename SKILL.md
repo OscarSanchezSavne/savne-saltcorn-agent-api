@@ -14,7 +14,7 @@ Use this skill to build or modify Saltcorn apps through the `savne-saltcorn-agen
   `/plugins/...`, `/extension-api/...`, or raw Saltcorn routes for this plugin.
 - Build URLs as `<SALTCORN_BASE_URL>` plus the exact path from this skill or
   `/savne-saltcorn-agent-api/openapi.json`.
-- Authenticate with a native Saltcorn user API token: `Authorization: Bearer <saltcorn-user-api-token>`.
+- Authenticate with a native Saltcorn user API token: `Authorization: Bearer <saltcorn-user-api-token>`. A non-admin user can only discover and query data authorized by Saltcorn.
 - Do not use fixed shared tokens, cookies, or direct Saltcorn internal table writes.
 - Prefer Saltcorn-native tables, fields, views, pages, menus, and layout components.
 - Use small HTML snippets only for headings, helper text, or unavoidable layout polish.
@@ -87,27 +87,35 @@ curl -sS \
 
 ## Discovery First
 
-Start every session with these exact calls before creating or modifying
-anything:
+Start with these calls, using the operations available to the authenticated user:
 
-1. `GET /savne-saltcorn-agent-api/health`
-2. `GET /savne-saltcorn-agent-api/openapi.json`
-3. `GET /savne-saltcorn-agent-api/state`
-4. `GET /savne-saltcorn-agent-api/capabilities`
-5. `GET /savne-saltcorn-agent-api/fields/capabilities`
-6. `GET /savne-saltcorn-agent-api/viewtemplates`
-7. `GET /savne-saltcorn-agent-api/actions` when creating triggers, actions, or webhooks
-8. `GET /savne-saltcorn-agent-api/menus/inspect` when changing navigation
+1. `GET /savne-saltcorn-agent-api/manifest` to discover the actual commands and authorization model.
+2. `GET /savne-saltcorn-agent-api/health`
+3. `GET /savne-saltcorn-agent-api/openapi.json`
+For administrators creating or modifying resources, continue with:
+
+4. `GET /savne-saltcorn-agent-api/state`
+5. `GET /savne-saltcorn-agent-api/capabilities`
+6. `GET /savne-saltcorn-agent-api/fields/capabilities`
+7. `GET /savne-saltcorn-agent-api/viewtemplates`
+8. `GET /savne-saltcorn-agent-api/actions` when creating triggers, actions, or webhooks
+9. `GET /savne-saltcorn-agent-api/menus/inspect` when changing navigation
+
+The manifest and OpenAPI may be used without this skill. Non-administrators
+can use discovery and structured table reads under Saltcorn's own role and
+ownership permissions; module changes remain administrator-only.
+Do not interpret a listed command as a guarantee that every resource is accessible.
 
 Use `/savne-saltcorn-agent-api/openapi.json` as the contract source for endpoint
 names, security, request bodies, dry-run behavior, and response shapes. Do not
 deduce endpoint URLs from memory or from Saltcorn conventions. If OpenAPI cannot
 be read, stop and report that the plugin documentation endpoint is unavailable.
 Use this skill as the operational playbook for sequencing and decision-making.
-The OpenAPI JSON and `/savne-saltcorn-agent-api/docs` are discovery endpoints,
-but they are not public. Agents and scripts must use an admin Saltcorn user API
-token. A logged-in Saltcorn admin can also open them in the browser through the
-admin session.
+The OpenAPI JSON and `/savne-saltcorn-agent-api/docs` are not public. A valid
+Saltcorn user token can access OpenAPI; the browser documentation requires
+an admin token or admin session. Building modules still requires an admin token.
+An agent using a non-admin token must restrict discovery to `health`,
+`manifest`, and `openapi.json`; other inventory endpoints remain admin-only.
 
 `GET /savne-saltcorn-agent-api/state` is the inventory endpoint. It returns the
 current `tables`, `views`, `pages`, `roles`, and `plugins`. To answer "what
@@ -140,6 +148,47 @@ Use this order unless the user asks for a narrow edit:
 8. Compose pages from views.
 9. Add pages to menus.
 10. Refresh Saltcorn and inspect created objects.
+
+For an explicit module specification, `POST /savne-saltcorn-agent-api/modules/plan`
+previews table, field, view, and page steps and reports conflicts. This is a
+draft only: it does not execute the steps or persist module membership.
+`POST /savne-saltcorn-agent-api/modules/inspect` summarizes the specific resource
+names supplied by the caller, not a stored module definition.
+`POST /savne-saltcorn-agent-api/modules/apply` regenerates that plan and defaults
+to preview. With `dry_run: false`, it applies a conflict-free plan sequentially;
+pass the preview's `plan_hash` as `expected_plan_hash`. This hash checks the
+generated plan, not concurrent changes to existing resource contents. There is
+no automatic rollback. If a step fails, inspect `completed_steps` and
+`failed_step` and the current instance before attempting any retry.
+
+For existing views and pages, inspect them first and use
+`/savne-saltcorn-agent-api/views/update` or
+`/savne-saltcorn-agent-api/pages/update` with
+`{ "name": "...", "changes": { ... }, "dry_run": true }`.
+Set `dry_run` to false only for the explicitly requested change. Object values
+such as `configuration` and `layout` replace the entire object; obtain the
+current value and construct the complete desired replacement. A preview checks
+the shape of the request, not whether a configuration or layout will render;
+concurrent edits between inspection and execution could be overwritten.
+
+For data discovery, `POST /savne-saltcorn-agent-api/rows/query` accepts a table,
+optional fields, structured filters, order and bounded pagination. It never
+accepts SQL. For example:
+
+```json
+{
+  "table": "orders",
+  "fields": ["id", "status"],
+  "filters": [{ "field": "status", "op": "eq", "value": "open" }],
+  "limit": 25
+}
+```
+
+Supported filter operators are `eq`, `gt`, `gte`, `lt`, `lte`, `in`, and
+`contains`. Some internal tables and commonly named credential fields are
+excluded. Those name-based restrictions do not identify all sensitive data.
+`contains` treats `%` and `_` as SQL pattern wildcards. For offset pagination,
+use a unique sort field; concurrent changes can still affect subsequent pages.
 
 ## Naming And Language
 
@@ -563,10 +612,11 @@ user before enabling `dry_run:false`.
 
 For public survey flows:
 
-- Create the public page/form with `/pages/public`.
+- Create the public page/form with `/savne-saltcorn-agent-api/pages/public`.
 - Store responses in a normal table such as `survey_responses`.
 - Validate employee existence, duplicate submissions, or external notifications
-  with explicit Saltcorn triggers/actions after inspecting `/actions`.
+  with explicit Saltcorn triggers/actions after inspecting
+  `/savne-saltcorn-agent-api/actions`.
 - Do not add hidden validation or external webhooks unless the user asks for
   that logic specifically.
 

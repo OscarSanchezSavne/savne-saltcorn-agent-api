@@ -1,7 +1,12 @@
 "use strict";
 
-const { jsonHandler, requireExtensionAccess } = require("./lib/http");
+const { jsonHandler, requireExtensionAccess, isAdminRequest } = require("./lib/http");
 const { getExtensionState, optionalRequire } = require("./lib/state");
+const { buildManifest } = require("./lib/manifest");
+const { planModule, inspectModule } = require("./lib/modules");
+const { updatePage, updateView } = require("./lib/update");
+const { queryRows } = require("./lib/query");
+const { createModuleApplier } = require("./lib/module_apply");
 const {
   addField,
   deleteObjects,
@@ -39,6 +44,10 @@ const {
 } = require("./lib/operations");
 
 const pluginName = "savne-saltcorn-agent-api";
+const applyModule = createModuleApplier({
+  planModule,
+  operations: { createTable, addField, createView, updateView, createPage, updatePage },
+});
 const pluginVersion = require("./package.json").version;
 const openApiDocument = require("./openapi.json");
 const pluginDescription =
@@ -47,6 +56,55 @@ const documentationUrl = `/${pluginName}/docs`;
 const openApiUrl = `/${pluginName}/openapi.json`;
 
 const commands = [
+  {
+    name: "manifest",
+    method: "GET",
+    url: "/savne-saltcorn-agent-api/manifest",
+    description: "Returns authenticated discovery, available commands and the current authorization model.",
+    destructive: false,
+  },
+  {
+    name: "query_rows",
+    method: "POST",
+    url: "/savne-saltcorn-agent-api/rows/query",
+    description: "Queries registered application table rows with bounded structured filters and pagination.",
+    destructive: false,
+  },
+  {
+    name: "plan_module",
+    method: "POST",
+    url: "/savne-saltcorn-agent-api/modules/plan",
+    description: "Previews a module specification against the Saltcorn inventory without making changes.",
+    destructive: false,
+  },
+  {
+    name: "apply_module",
+    method: "POST",
+    url: "/savne-saltcorn-agent-api/modules/apply",
+    description: "Previews or sequentially applies a server-generated module plan; no automatic rollback.",
+    destructive: true,
+  },
+  {
+    name: "inspect_module",
+    method: "POST",
+    url: "/savne-saltcorn-agent-api/modules/inspect",
+    description: "Inspects an explicitly named set of tables, views and pages; no membership is stored.",
+    destructive: false,
+  },
+  {
+    name: "update_view",
+    method: "POST",
+    url: "/savne-saltcorn-agent-api/views/update",
+    description: "Updates explicitly supplied view configuration, attributes or role; defaults to dry_run.",
+    destructive: true,
+  },
+  {
+    name: "update_page",
+    method: "POST",
+    url: "/savne-saltcorn-agent-api/pages/update",
+    description: "Updates explicitly supplied page properties; defaults to dry_run.",
+    destructive: true,
+  },
   {
     name: "health",
     method: "GET",
@@ -411,6 +469,14 @@ const capabilities = async () => getCapabilities();
 
 const actions = async () => listActionsAndTriggers();
 
+const manifest = async (req) => buildManifest({
+  pluginName,
+  version: pluginVersion,
+  commands,
+  capabilities: !req || isAdminRequest(req) ? await getCapabilities() : null,
+  readOnlyUser: !!req && !isAdminRequest(req),
+});
+
 const onLoad = async () => {
   console.log(`[${pluginName}] onLoad ${pluginVersion} with ${routes.length} routes`);
   const stateModule = optionalRequire("@saltcorn/data/db/state");
@@ -426,9 +492,16 @@ const wrap = (handler, options = {}) =>
   });
 
 const routeDefinitions = [
-  ["get", `/${pluginName}/health`, health],
+  ["get", `/${pluginName}/health`, health, { allowNonAdmin: true }],
+  ["get", `/${pluginName}/manifest`, manifest, { allowNonAdmin: true }],
+  ["post", `/${pluginName}/rows/query`, (req) => queryRows(req.body || {}, req.user), { allowNonAdmin: true }],
+  ["post", `/${pluginName}/modules/plan`, (req) => planModule(req.body || {})],
+  ["post", `/${pluginName}/modules/apply`, (req) => applyModule(req.body || {})],
+  ["post", `/${pluginName}/modules/inspect`, (req) => inspectModule(req.body || {})],
+  ["post", `/${pluginName}/views/update`, (req) => updateView(req.body || {})],
+  ["post", `/${pluginName}/pages/update`, (req) => updatePage(req.body || {})],
   ["get", `/${pluginName}/commands`, commandList],
-  ["get", openApiUrl, openapi, { allowSession: true }],
+  ["get", openApiUrl, openapi, { allowSession: true, allowNonAdmin: true }],
   ["get", documentationUrl, openapiDocs, { allowSession: true }],
   ["get", `/${pluginName}/state`, state],
   ["get", `/${pluginName}/viewtemplates`, viewtemplates],
@@ -565,6 +638,13 @@ const plugin = {
   },
   extension_api: {
     health,
+    manifest,
+    queryRows,
+    planModule,
+    applyModule,
+    inspectModule,
+    updatePage,
+    updateView,
     openapi,
     state,
     commands: commandList,

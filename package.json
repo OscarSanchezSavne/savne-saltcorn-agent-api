@@ -1,6 +1,6 @@
 {
   "name": "savne-saltcorn-agent-api",
-  "version": "0.2.56",
+  "version": "3.0.2",
   "description": "Administrative API for operating Saltcorn safely from agents, scripts, and automation tools.",
   "main": "index.js",
   "license": "MIT",
@@ -29,7 +29,9 @@
     "package.json"
   ],
   "scripts": {
-    "test": "node test/smoke.test.js"
+    "test": "node --test test/*.test.js",
+    "docs:sync": "node scripts/sync-docs.js",
+    "docs:check": "node scripts/sync-docs.js --check"
   },
   "keywords": [
     "saltcorn",

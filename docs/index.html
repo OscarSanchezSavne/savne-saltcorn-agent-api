@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Conecta agentes de IA con Saltcorn mediante una API documentada para explorar datos y construir aplicaciones.">
+  <meta name="theme-color" content="#10231f">
+  <title>Savne Saltcorn Agent API · Saltcorn para agentes de IA</title>
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="alternate" type="application/json" title="OpenAPI" href="openapi.json">
+  <link rel="alternate" type="text/plain" title="Información para agentes" href="llms.txt">
+  <script defer src="assets/site.js"></script>
+</head>
+<body>
+  <a class="skip" href="#contenido">Ir al contenido</a>
+  <header class="header">
+    <div class="shell header-inner">
+      <a class="brand" href="#inicio" aria-label="SAVNE Agent API, inicio"><span class="brand-mark" aria-hidden="true">s<span>.</span></span><span class="brand-copy"><strong>SAVNE</strong><small>Agent API / Saltcorn</small></span></a>
+      <nav class="nav" aria-label="Navegación principal">
+        <a href="#capacidades">Capacidades</a><a href="#agentes">Para agentes</a><a href="#empezar">Instalación</a>
+        <a class="nav-github" href="https://github.com/OscarSanchezSavne/savne-saltcorn-agent-api">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="contenido">
+    <section class="hero" id="inicio">
+      <div class="shell hero-grid">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-dot"></span> SALTCORN + AGENTES DE IA</div>
+          <h1>De una idea a una aplicación en <span>Saltcorn.</span></h1>
+          <p class="hero-lead">Una API para que personas y agentes de IA puedan explorar datos, planificar cambios y construir aplicaciones sobre Saltcorn.</p>
+          <div class="actions"><a class="button button-primary" href="#empezar">Empezar con la API</a><a class="button button-outline" href="api-reference.html">Explorar OpenAPI</a></div>
+          <p class="hero-note">Código abierto <span>·</span> Token nativo de Saltcorn <span>·</span> OpenAPI 3.1</p>
+        </div>
+        <div class="hero-art" aria-label="Vista de la documentación de la API">
+          <div class="interface-shell"><div class="interface-top"><span class="window-dots"><i></i><i></i><i></i></span><span>savne-saltcorn-agent-api / docs</span><span class="interface-label">OPENAPI</span></div><img src="assets/swagger-overview.jpg" width="1265" height="712" alt="Captura de Swagger UI con las operaciones de descubrimiento de la API"></div>
+          <div class="floating-note"><span class="floating-icon" aria-hidden="true">⌘</span><span><strong>Diseñada para descubrir</strong><small>Manifiesto y contrato legibles por agentes</small></span></div>
+        </div>
+      </div>
+      <div class="shell hero-bottom"><span>UNA CONEXIÓN, MÁS POSIBILIDADES</span><span>CONSTRUIDO PARA SALTCORN</span></div>
+    </section>
+
+    <section class="section intro" id="capacidades">
+      <div class="shell">
+        <div class="section-heading"><div><span class="section-kicker">QUÉ PUEDES HACER</span><h2>Tu aplicación, con una nueva forma de interactuar.</h2></div><p>El plugin expone operaciones de Saltcorn a través de HTTP. El agente interpreta la solicitud y trabaja con componentes de la instancia.</p></div>
+        <div class="capability-grid">
+          <article class="capability"><span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="17" height="16" rx="2"/><path d="M3.5 9h17M9 9v11"/></svg></span><h3>Explorar datos</h3><p>Consulta tablas autorizadas con filtros, orden y paginación. Las reglas de lectura y propiedad las determina Saltcorn.</p><span class="capability-tag">CONSULTAS ESTRUCTURADAS</span></article>
+          <article class="capability"><span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3.5" y="4" width="7" height="7" rx="1"/><rect x="13.5" y="4" width="7" height="7" rx="1"/><rect x="3.5" y="14" width="7" height="7" rx="1"/><path d="M17 14v7m-3.5-3.5h7"/></svg></span><h3>Crear y modificar</h3><p>Trabaja con tablas, relaciones, vistas, páginas y menús; agrega automatizaciones y componentes según tu instancia.</p><span class="capability-tag">COMPONENTES NATIVOS</span></article>
+          <article class="capability"><span class="icon-box" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8.5 4h-2a2 2 0 0 0-2 2v3a3 3 0 0 1-2 3 3 3 0 0 1 2 3v3a2 2 0 0 0 2 2h2M15.5 4h2a2 2 0 0 1 2 2v3a3 3 0 0 0 2 3 3 3 0 0 0-2 3v3a2 2 0 0 1-2 2h-2M10 12h4"/></svg></span><h3>Hablar con agentes</h3><p>Un manifiesto autenticado y un contrato OpenAPI explican las rutas disponibles. El skill aporta una guía de trabajo opcional.</p><span class="capability-tag">DESCUBRIMIENTO + CONTEXTO</span></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section workflow" id="como-funciona">
+      <div class="shell workflow-grid">
+        <div><span class="section-kicker light">CÓMO FUNCIONA</span><h2>Del lenguaje natural a cambios revisables.</h2><p class="workflow-lead">Saltcorn es el entorno de ejecución. El agente usa la API para descubrir sus capacidades y preparar las operaciones que necesita.</p><a class="text-link light-link" href="api-reference.html">Ver el contrato de la API</a></div>
+        <div class="steps"><article><span>01</span><div><h3>Conecta</h3><p>Proporciona al agente la dirección de la instancia y un token de usuario de Saltcorn por un canal adecuado.</p></div></article><article><span>02</span><div><h3>Descubre</h3><p>Consulta el manifiesto y OpenAPI para conocer las operaciones disponibles y sus requisitos.</p></div></article><article><span>03</span><div><h3>Planifica</h3><p>Inspecciona la instancia y prepara una vista previa antes de aplicar cambios.</p></div></article><article><span>04</span><div><h3>Construye</h3><p>Un administrador puede ejecutar operaciones y comprobar los resultados en Saltcorn.</p></div></article></div>
+      </div>
+    </section>
+
+    <section class="section evidence" id="documentacion">
+      <div class="shell"><div class="section-heading"><div><span class="section-kicker">DENTRO DE LA API</span><h2>Un contrato para entender cada operación.</h2></div><p>La documentación interactiva de cada instancia muestra los endpoints, sus parámetros y sus respuestas.</p></div>
+        <div class="screen-grid"><figure><div class="screen-frame"><img src="assets/swagger-overview.jpg" width="1265" height="712" loading="lazy" alt="Captura de la documentación Swagger con las rutas de descubrimiento"></div><figcaption><strong>Descubrimiento</strong><span>El manifiesto y OpenAPI como puntos de partida.</span></figcaption></figure><figure><div class="screen-frame screen-tall"><img src="assets/swagger-query.jpg" width="1760" height="1495" loading="lazy" alt="Captura de Swagger con la operación de consulta estructurada"></div><figcaption><strong>Consultas estructuradas</strong><span>Parámetros y capacidades disponibles en la API.</span></figcaption></figure></div>
+        <p class="caption-note">Capturas de la documentación integrada del plugin. No contienen credenciales ni registros de la instancia.</p>
+      </div>
+    </section>
+
+    <section class="section agents" id="agentes"><div class="shell agents-grid"><div><span class="section-kicker">PARA AGENTES DE IA</span><h2>Contexto claro, desde el primer paso.</h2><p>Un agente puede leer el contrato público para conocer la interfaz y consultar el manifiesto de una instancia para descubrir sus capacidades. El skill añade instrucciones operativas cuando el entorno permite usarlas.</p><div class="agent-note"><span aria-hidden="true">i</span><p>La instancia debe ser accesible desde el entorno del agente. La autenticación y la conectividad se configuran por separado.</p></div></div><div class="agent-list"><a href="llms.txt"><span class="file-icon">TXT</span><span><strong>Información para agentes</strong><small>Entrada breve y enlaces legibles por máquinas</small></span></a><a href="openapi.json"><span class="file-icon">JSON</span><span><strong>Contrato OpenAPI</strong><small>Operaciones, esquemas y autenticación</small></span></a><a href="SKILL.md"><span class="file-icon">MD</span><span><strong>Skill para agentes</strong><small>Guía opcional para inspeccionar y construir</small></span></a></div></div></section>
+
+    <section class="section getting-started" id="empezar"><div class="shell start-grid"><div><span class="section-kicker">EMPEZAR</span><h2>Conecta tu instancia.</h2><p>En la tienda de módulos de Saltcorn, selecciona <strong>Agregar otro plugin</strong> e introduce los datos del repositorio.</p><ol class="start-steps"><li><span>1</span><div><strong>Instala el plugin</strong><p>Usa la fuente <code>github</code> y la ubicación <code>OscarSanchezSavne/savne-saltcorn-agent-api</code>.</p></div></li><li><span>2</span><div><strong>Reinicia Saltcorn</strong><p>Usa un token nativo de usuario para conectar con la API de tu instancia.</p></div></li><li><span>3</span><div><strong>Consulta el manifiesto</strong><p>Un administrador puede construir y modificar recursos. Los usuarios no administradores consultan datos según los permisos de Saltcorn.</p></div></li></ol></div><div class="code-card"><div class="code-header"><span>PRIMERA CONSULTA</span><button type="button" class="copy-button" data-copy="manifest-code">Copiar</button></div><pre><code id="manifest-code">curl -sS \
+  -H "Authorization: Bearer &lt;SALTCORN_USER_TOKEN&gt;" \
+  "&lt;SALTCORN_BASE_URL&gt;/savne-saltcorn-agent-api/manifest"</code></pre><div class="code-foot"><span class="code-dot"></span> Sustituye los valores por los de tu instancia.</div></div></div></section>
+
+    <section class="safety"><div class="shell safety-inner"><div><span class="section-kicker">ANTES DE APLICAR CAMBIOS</span><h2>Inspecciona. Planifica. Revisa.</h2></div><p>Las operaciones de escritura ofrecen una vista previa cuando está disponible. La aplicación de un plan es secuencial y no revierte automáticamente los pasos completados si ocurre un error.</p></div></section>
+  </main>
+  <footer><div class="shell footer-grid"><div><a class="footer-brand" href="#inicio">SAVNE<span>.</span></a><p>Herramientas para conectar personas,<br>agentes y aplicaciones.</p></div><div><strong>RECURSOS</strong><a href="api-reference.html">Referencia de API</a><a href="openapi.json">OpenAPI JSON</a><a href="SKILL.md">Skill para agentes</a><a href="llms.txt">llms.txt</a></div><div><strong>PROYECTO</strong><a href="https://github.com/OscarSanchezSavne/savne-saltcorn-agent-api">Repositorio en GitHub</a><a href="https://github.com/OscarSanchezSavne/savne-saltcorn-agent-api/issues">Reportar un problema</a><a href="https://savne.net">Savne</a></div><div><strong>CONTACTO</strong><a href="mailto:info@savne.net">info@savne.net</a><span>Licencia MIT</span></div></div><div class="shell footer-bottom"><span>© Savne · Saltcorn Agent API</span><a href="https://github.com/OscarSanchezSavne/savne-saltcorn-agent-api/blob/main/SECURITY.md">Política de seguridad</a></div></footer>
+</body>
+</html>
